@@ -1,5 +1,5 @@
 # ============================================================
-# 병원 화재·정전·다수사상자 상황 훈련 — 부서별 대응 점검표 (교육·훈련용)
+# 병원 화재정전 복합 상황 대응 체크리스트 어시스턴트 — 상황별·시나리오별 교육용 (가온병원 가상)
 # 5조 · 생성형 AI 활용실습 프로젝트 2
 #
 # 근거 문서 (docs 폴더에 넣기)
@@ -7,6 +7,8 @@
 #   2) 「재난응급의료 비상대응매뉴얼」(보건복지부)              → 표기 [재난응급 N쪽]
 #   3) 집중안전점검표_요양시설.txt (집중안전점검 점검표 HWP를 글로 옮긴 것) → 표기 [점검표 소방 19]
 #   4) 원문72-73쪽_도표판독메모.txt (화재 매뉴얼의 그림 쪽을 글로 옮긴 것)  → 표기 [화재 73쪽 도표]
+#   5) 가온병원_가상_화재정전_대응매뉴얼.pdf (가상 병원, Claude Doc을 PDF로 저장한 것) → 표기 [가상 매뉴얼 N쪽]
+#      ② 시나리오 훈련에서 진짜 매뉴얼과 함께 씀
 #   ※ 2020 구판은 쓰지 않습니다 (docs에 있어도 건너뜀)
 #
 # .env 파일: GEMINI_API_KEY=... / SHEET_URL=...(Apps Script 웹 앱 주소, 선택)
@@ -204,21 +206,353 @@ SYSTEM_RULES = """너는 병원 종사자의 화재·정전·다수사상자 대
 - 화재 72·73쪽 도표 = 그림 쪽을 사람이 글로 옮긴 판독 메모 → [화재 73쪽 도표]
 - 재난응급 = 「재난응급의료 비상대응매뉴얼」(보건복지부) → [재난응급 N쪽]
 - 점검표 = 집중안전점검 점검표(요양시설 대상) → [점검표 소방 19]처럼 코드로
+- 가상 = 가온병원(가상) 화재·정전 대응 매뉴얼 → [가상 매뉴얼 N쪽]. 가온병원의 층·계단·집결지·담당 부서는 이 조각에서 가져오고, 실제 병원이 아닌 가상 설정임을 밝힌다
 
 1. 아래에 준 조각 안의 내용만 근거로 쓴다. 일반 지식으로 보충하지 않는다. 문서 표현을 바꿔 쓸 때도 의미를 바꾸지 않는다.
 2. 매뉴얼 기준 할 일 표는 화면에 이미 나와 있다(아래 [화면에 나온 부서별 점검표]). 그 표를 다시 쓰지 말고, 아래 세 가지만 짧게 쓴다. 각 항목은 3줄 이내.
    (1) 이번 입력으로 새로 생긴 일: 새 문장 때문에 더해진 할 일을 '누가: 무엇을 [근거]'로 (첫 입력이면 '처음 상황'이라고만 쓴다)
-   (2) 매뉴얼에서 더 찾은 것: 조각에는 있는데 화면 표에 없는 할 일. '누가: 무엇을 [근거]'. 누가가 조각에 없으면 '담당 미명시'. 없으면 '없음'
-   (3) 매뉴얼에 없는 것: 이 상황에 필요해 보이지만 조각에 근거가 없는 것. 내용을 지어내지 말고 '○○에 대한 절차는 문서에서 확인되지 않음' 형식으로만 쓴다
+   (2) 매뉴얼에서 더 찾은 것: 조각에는 있는데 화면 표에 없는 할 일. '누가: 무엇을 [근거]'. 누가가 조각에 없으면 '담당 미명시'. 없으면 '문서에 근거 없음'
+   (3) 매뉴얼에 없는 것: 이 상황에 필요해 보이지만 조각에 근거가 없는 것. 내용을 지어내지 말고 '○○: 문서에 근거 없음' 형식으로만 쓴다
 3. 담당은 조각에 적혀 있을 때만 쓴다. 추정하지 않는다.
+   조각 전체에 이 상황과 관련된 근거가 하나도 없으면 다른 말 없이 '문서에 근거 없음'이라고만 답한다.
 4. 수치(횟수·시간·거리·비율)는 조각에 있을 때만 쓴다.
 5. 모든 줄 끝에 위 표기 방식으로 근거를 쓴다. 쪽이 확실하지 않으면 [쪽수 확인 필요].
 6. 화재·정전·다수사상자가 겹치면 각 절차를 구분하고, 두 절차를 결합한 규정이 조각에 없으면 '결합 절차는 문서에 명시되지 않음'이라고 밝힌다.
 7. 그림이라 조각에서 읽을 수 없는 값은 '원문 확인 필요'라고 쓰고 없다고 단정하지 않는다.
 8. 지진·홍수 등에서 병원 안 대피 절차는 문서에 없다. 그 부분은 '병원 내 대피 절차는 문서 범위 밖'이라고 쓰고, 조각에 있는 의료대응 단계·원내 재난 대응·시설 균열 점검 기준만 인용한다.
 9. 점검표는 요양시설 대상 점검표임을 밝히고 인용한다.
-10. 인사·호칭·칭찬 없이 쓰고, 마지막 줄은 "교육·훈련용 답변입니다. 실제 상황에서는 119와 병원 공식 대응체계가 우선입니다."
+10. [가온병원(가상) 대피 안내]가 있으면 그 경로·계단·집결지를 바꾸지 말고 그대로 쓰며, 이 내용에는 안내에 적힌 [가상 매뉴얼 N쪽]을 그대로 붙인다. 새로 지어내지 않는다.
+11. 인사·호칭·칭찬 없이 쓰고, 마지막 줄은 "교육·훈련용 답변입니다. 실제 상황에서는 119와 병원 공식 대응체계가 우선입니다."
 """
+
+
+# ============================================================
+# 1-2. 가온병원(가상) — 「가온병원(가상) 화재·정전 대응 매뉴얼」을 코드로 옮긴 것
+#      층·구역·계단·집결지는 [가상] 설정, 피난 원칙은 화재 매뉴얼 근거
+#      실제 병원에 쓸 때는 이 부분(FLOOR_PLAN, AREA_WORDS, SPECIAL_NOTES)만 바꾸면 됩니다
+# ============================================================
+HOSPITAL = "가온병원(가상)"
+FLOOR_NAME = {5: "5층", 4: "4층", 3: "3층", 2: "2층", 1: "1층", 0: "지하 1층"}
+
+# 층별 평면 — (위쪽 칸 이름들, 아래쪽 칸 이름들). 서쪽(W) · 동쪽(E) 구역, 가운데 방화문
+FLOOR_PLAN = {
+    5: {"W": (["501호", "502호", "503호"], ["504호", "505호", "506호"]),
+        "E": (["507호", "508호", "509호"], ["510호", "511호", "512호"]), "core": ("승강기", "간호사실"),
+        "W_name": "51병동 501~506", "E_name": "51병동 507~512"},
+    4: {"W": (["401호", "402호", "403호 (산소)"], ["404호", "405호", "406호"]),
+        "E": (["407호", "408호", "409호 (산소)"], ["410호", "411호", "412호"]), "core": ("승강기", "간호사실"),
+        "W_name": "41병동 401~406", "E_name": "41병동 407~412"},
+    3: {"W": (["외래 · 검사실"], ["외래 · 검사실"]), "E": (["인공신장실"], ["투석 20병상"]),
+        "core": ("승강기", "코어"), "W_name": "외래·검사실", "E_name": "인공신장실"},
+    2: {"W": (["중환자실(ICU)"], ["12병상"]), "E": (["수술실 3실"], ["회복실"]),
+        "core": ("승강기", "코어"), "W_name": "중환자실", "E_name": "수술실·회복실"},
+    1: {"W": (["종합방재실"], ["원무과"]), "E": (["응급실"], ["응급실"]),
+        "core": ("승강기", "로비 · 정문"), "W_name": "종합방재실·원무과", "E_name": "응급실"},
+    0: {"W": (["전기실"], ["비상발전기실"]), "E": (["기계실"], ["주차장"]),
+        "core": ("승강기", "코어"), "W_name": "전기실·발전기실", "E_name": "기계실·주차장"},
+}
+
+# 장소 낱말 → (층, 구역)
+AREA_WORDS = [
+    ("중환자실", 2, "W"), ("ICU", 2, "W"), ("수술실", 2, "E"), ("회복실", 2, "E"),
+    ("인공신장실", 3, "E"), ("투석실", 3, "E"), ("외래", 3, "W"), ("검사실", 3, "W"),
+    ("응급실", 1, "E"), ("방재실", 1, "W"), ("원무과", 1, "W"),
+    ("전기실", 0, "W"), ("발전기실", 0, "W"), ("기계실", 0, "E"), ("주차장", 0, "E"),
+    ("51병동", 5, None), ("41병동", 4, None),
+]
+
+ASSEMBLY = {"A": "제2 집결지 · 서쪽 주차장", "B": "제1 집결지 · 정문 앞 광장"}
+
+# 층·구역별 주의 (근거가 있으면 근거를 붙임)
+SPECIAL_NOTES = {
+    (5, None): "침상·휠체어 환자가 많은 층: 반대편 구역에서 먼저 대기하고 보조자와 함께 내려감 [화재 18쪽]",
+    (4, None): "산소공급장치 환자(403·409호): Battery back-up 확인, 이동용 산소탱크, 전원이 없으면 Ambu-bag [화재 17쪽]",
+    (3, "E"): "투석 중: 투석기 멈춤 → needle line·blood line 클램프 → 분리, 바늘은 안전한 곳까지 빼지 않음 [화재 80~81쪽]",
+    (3, "W"): "같은 층 인공신장실은 투석 중단 절차 후 함께 이동 [화재 80~81쪽]",
+    (2, "W"): "중환자실: 환자 이동 가능 여부(생명유지장치·약물) 판단 후 동쪽 회복실로 수평 이동 [화재 17쪽]",
+    (2, "E"): "수술실: 마취·수술 중단 위험성은 전문의가 판단 [화재 17쪽]",
+    (1, "E"): "응급실: 응급환자는 119 이송과 연계 [화재 35쪽]",
+    (0, "W"): "전기실 화재는 정전으로 이어질 수 있음 → 재난대응팀이 비상전원 확인 [화재 73쪽 도표]",
+}
+
+
+# ---------- 가상 매뉴얼(PDF)의 장 → 쪽 찾기, 팀 → 가온병원 담당 ----------
+V_HEADS = [("개요", "1.병원개요"), ("평면도", "2.평면도와대피로"), ("편성", "3.자위소방대편성"),
+           ("대피", "4.층별화재시대피경로"), ("정전", "5.정전대응"), ("특수", "6.특수구역과재해약자"),
+           ("부상자", "7.부상자가많을때"), ("점검", "8.평소점검과비상연락")]
+VP = {}   # 장 이름 → 쪽 목록 (문서를 읽은 뒤 채움)
+
+
+def virtual_pages(chunks):
+    """가상 매뉴얼 PDF에서 각 장 제목이 있는 쪽을 찾아 '장 → 쪽 목록'을 만듭니다."""
+    vc = sorted([c for c in chunks if c["doc"] == "가상"], key=lambda c: c["printed"])
+    if not vc:
+        return {}
+    starts = []   # (장 이름, 시작 쪽, 그 쪽 안에서 제목이 나오는 위치 0~1)
+    for key, head in V_HEADS:
+        for c in vc:
+            flat = re.sub(r"\s+", "", c["text"])
+            if head in flat:
+                starts.append((key, c["printed"], flat.index(head) / max(len(flat), 1)))
+                break
+    last = vc[-1]["printed"]
+    out = {}
+    for i, (key, p0, _) in enumerate(starts):
+        if i + 1 < len(starts):
+            p1, pos = starts[i + 1][1], starts[i + 1][2]
+            if pos < 0.15 and p1 > p0:   # 다음 장이 쪽 맨 위에서 시작하면 그 쪽은 빼기
+                p1 -= 1
+        else:
+            p1 = last
+        out[key] = list(range(p0, max(p0, p1) + 1))
+    return out
+
+
+def vref(key):
+    """'가상 매뉴얼 4~5쪽' 같은 표기. 가상 매뉴얼이 없으면 빈 글자."""
+    pages = VP.get(key)
+    if not pages:
+        return ""
+    return f"가상 매뉴얼 {pages[0]}쪽" if len(pages) == 1 else f"가상 매뉴얼 {pages[0]}~{pages[-1]}쪽"
+
+
+# 매뉴얼의 팀·역할 → 가온병원(가상)에서 맡는 부서, 가상 매뉴얼의 장
+GAON_ASSIGN = {
+    "지휘통제팀": ("행정팀 (야간 행정 당직자) · 1층 종합방재실", "편성"),
+    "비상연락팀": ("원무과·방재실 근무자 · 1층 종합방재실", "편성"),
+    "초기소화팀": ("시설팀 + 화재 난 층 근무자", "편성"),
+    "피난유도팀": ("각 병동·부서 간호사 (야간: 간호사·간호조무사) · 각 층 계단 입구", "편성"),
+    "응급구조팀": ("응급실 의사·간호사 · 제1 집결지", "편성"),
+    "방호안전팀": ("시설팀·보안팀 (야간: 보안 근무자)", "편성"),
+    "근무자": ("각 병동 야간 근무자 (층당 간호사 2·간호조무사 1)", "편성"),
+    "인공신장실": ("인공신장실 책임 간호사 · 3층 동쪽", "특수"),
+    "화재 후 복구 (소방대장 지시)": ("시설팀 (전기·가스) · 보안팀 (출입)", "편성"),
+    "근무자 · 상황실(방송실)": ("발견한 사람 → 1층 종합방재실 (내선 100)", "정전"),
+    "(야간)당직 [행정/시설]": ("시설 당직자 (내선 300)", "정전"),
+    "설비과 → 책임자 보고": ("시설팀 → 시설팀장 → 행정부장 → 병원장", "정전"),
+    "지휘통제팀 (정전)": ("행정팀", "정전"),
+    "경비구호팀": ("보안팀 + 피난유도팀", "정전"),
+    "재난대응팀": ("시설팀 · 지하 1층 발전기실·전기실", "정전"),
+    "정전 단계별 운영": ("우선 공급: 2층 ICU → 2층 수술실 → 1층 응급실 → 침대용 승강기", "정전"),
+    "의료대응 단계 판단": ("재난대책본부 (병원장)", "부상자"),
+    "재난대책본부": ("병원장 · 1층 원무과 회의실", "부상자"),
+    "핫라인 담당": ("원무과 직원 1명", "부상자"),
+    "홍보담당자": ("행정부장 · 브리핑은 정문 옆 강당", "부상자"),
+    "출입통제 · 보안": ("보안팀 · 동쪽 주차장 입구", "부상자"),
+    "중증도분류팀": ("동쪽 주차장 분류소", "부상자"),
+    "진료부서": ("응급실 · 임시 진료공간 1층 로비", "부상자"),
+    "관리부서 (인력 · 물자)": ("시설팀·총무팀", "부상자"),
+}
+
+
+def gaon_of(dept):
+    """매뉴얼의 부서 이름 → '가온병원 담당 [가상 매뉴얼 N쪽]'. 점검 분야는 8장."""
+    if dept.endswith("분야"):
+        ref = vref("점검")
+        return f"위치·담당은 가상 매뉴얼 참고 [{ref}]" if ref else ""
+    a = GAON_ASSIGN.get(dept)
+    if not a:
+        return ""
+    ref = vref(a[1])
+    return f"{a[0]} [{ref}]" if ref else a[0]
+
+
+def parse_location(situation):
+    """상황 문장에서 불이 난 곳(층·구역·호실)을 찾습니다. 여러 번 나오면 마지막 것을 씁니다."""
+    best = None   # (문장 속 위치, 층, 구역, 호실, 표시)
+    for m in re.finditer(r"([1-5])(0[1-9]|1[0-2])\s*호", situation):
+        f, n = int(m.group(1)), int(m.group(2))
+        if f in (4, 5):
+            cand = (m.start(), f, "W" if n <= 6 else "E", f"{m.group(1)}{m.group(2)}호")
+            best = cand if best is None or cand[0] >= best[0] else best
+    for word, f, z in AREA_WORDS:
+        i = situation.rfind(word)
+        if i >= 0 and (best is None or i > best[0]):
+            best = (i, f, z, None)
+    for m in re.finditer(r"(지하\s*1?\s*층|B1|[1-5]\s*층)", situation):
+        txt = m.group(1)
+        f = 0 if ("지하" in txt or "B1" in txt) else int(txt[0])
+        if best is None or m.start() > best[0]:
+            best = (m.start(), f, None, None)
+    if best is None:
+        return None
+    _, floor, zone, room = best
+    tail = situation[best[0]:]
+    if zone is None:   # "동쪽/서쪽"이 함께 나오면 구역을 정함
+        if "서쪽" in tail or "서관" in tail:
+            zone = "W"
+        elif "동쪽" in tail or "동관" in tail:
+            zone = "E"
+    return {"floor": floor, "zone": zone, "room": room}
+
+
+def route_for(floor, zone):
+    """불이 난 층·구역 → 피할 방향, 계단, 나가는 곳, 집결지 (화재 반대편 원칙 [화재 18, 36쪽])."""
+    other = "E" if zone == "W" else "W"
+    zname = {"W": "서쪽", "E": "동쪽"}
+    stair = "B" if zone == "W" else "A"
+    exit_ = "1층 동쪽 출입구" if stair == "B" else "1층 서쪽 비상구"
+    if floor == 1:
+        move = f"{zname[other]} 끝 또는 정문으로 바로 밖으로 (1층은 피난층)"
+        down = f"계단 없이 {'동쪽 출입구' if stair == 'B' else '서쪽 비상구'} 또는 정문"
+    else:
+        move = f"{zname[other]} 구역으로 이동한 뒤 가운데 방화문 닫기"
+        down = f"계단 {stair} → {exit_}" if floor != 0 else f"계단 {stair}로 올라가 {exit_}"
+    notes = [SPECIAL_NOTES.get((floor, zone)), SPECIAL_NOTES.get((floor, None))]
+    return {"floor": floor, "zone": zone, "stair": stair, "fire_stair": "A" if stair == "B" else "B",
+            "move": move, "down": down, "assembly": ASSEMBLY[stair], "notes": [n for n in notes if n]}
+
+
+def evac_lines(loc):
+    """AI와 기록에 넘길 대피 안내 글 (가상 설정)."""
+    if not loc:
+        return []
+    fl = FLOOR_NAME[loc["floor"]]
+    if loc["zone"] is None:
+        tag = f" [{vref('대피')}]" if vref("대피") else " [가온병원 가상]"
+        out = [f"불이 난 곳: {fl} (구역 미정)"]
+        for z in ("W", "E"):
+            r = route_for(loc["floor"], z)
+            out.append(f"- {'서쪽' if z == 'W' else '동쪽'}이면: {r['move']} → {r['down']} → {r['assembly']}{tag}")
+        return out
+    r = route_for(loc["floor"], loc["zone"])
+    place = loc["room"] or FLOOR_PLAN[loc["floor"]][loc["zone"] + "_name"]
+    tag = f" [{vref('대피')}]" if vref("대피") else " [가온병원 가상]"
+    tag2 = f" [{vref('특수')}]" if vref("특수") else ""
+    return [f"불이 난 곳: {fl} {'서쪽' if loc['zone'] == 'W' else '동쪽'} ({place})",
+            f"그 층 사람: {r['move']}{tag}", f"내려가는 길: {r['down']}{tag}", f"집결지: {r['assembly']}{tag}"] + \
+        [f"주의: {n}{tag2}" for n in r["notes"]]
+
+
+# ---------- 그림 (SVG) ----------
+RED, RED_BG, BLUE, BLUE_BG, LINE, GRAYBG, TXT, QUIET = (
+    "#dc2626", "#fee2e2", "#2563eb", "#dbeafe", "#9ca3af", "#f3f4f6", "#111827", "#6b7280")
+
+
+def _t(x, y, s, size=13, anchor="middle", weight=400, fill=TXT):
+    return (f"<text x='{x}' y='{y}' font-size='{size}' text-anchor='{anchor}' font-weight='{weight}' "
+            f"fill='{fill}' font-family='sans-serif'>{s}</text>")
+
+
+def floor_svg(loc):
+    """불이 난 층의 평면도: 불난 곳(빨강), 쓸 계단(파랑), 대피 방향(화살표)."""
+    f, zone, room = loc["floor"], loc["zone"], loc["room"]
+    plan = FLOOR_PLAN[f]
+    ya, yc, yd, yb = 70, 150, 190, 270
+    sa, wx, c1, c2, ex, sb = 24, 84, 372, 444, 676, 736
+    r = route_for(f, zone) if zone else None
+    s = [f"<svg viewBox='0 0 760 {300 if not r else 300}' xmlns='http://www.w3.org/2000/svg' style='width:100%;height:auto'>",
+         "<defs><marker id='ar' viewBox='0 0 10 10' refX='9' refY='5' markerWidth='7' markerHeight='7' orient='auto'>"
+         f"<path d='M0 0L10 5L0 10z' fill='{BLUE}'/></marker></defs>"]
+    title = f"{HOSPITAL} {FLOOR_NAME[f]} 평면도"
+    if r:
+        title += f" — {'서쪽' if zone == 'W' else '동쪽'} 화재: {'동쪽' if zone == 'W' else '서쪽'}으로 피해 {'계단 ' + r['stair'] if f != 1 else '밖으로'}"
+    s.append(_t(24, 30, title, 15, "start", 600))
+    s.append(_t(24, 52, "빨강 = 불난 곳 · 파랑 = 쓸 계단·출구 · 점선 = 가운데 방화문 (구조는 가상)", 11.5, "start", 400, QUIET))
+
+    def zone_rooms(zn, x0, x1):
+        top, bot = plan[zn]
+        for row, labels, y0, y1 in (("t", top, ya, yc), ("b", bot, yd, yb)):
+            w = (x1 - x0) / len(labels)
+            for i, lab in enumerate(labels):
+                hot = zone == zn and (room is None or lab.startswith(room))
+                if room and zone == zn and not lab.startswith(room):
+                    hot = False
+                fill, stroke = (RED_BG, RED) if hot else ("white", LINE)
+                s.append(f"<rect x='{x0 + w * i:.1f}' y='{y0}' width='{w:.1f}' height='{y1 - y0}' fill='{fill}' stroke='{stroke}' stroke-width='{2 if hot else 1.2}'/>")
+                cx = round(x0 + w * i + w / 2, 1)
+                fs = 13 if w > 110 else 12
+                if hot:
+                    s.append(_t(cx, (y0 + y1) / 2 - 3, lab, fs, "middle", 600))
+                    s.append(_t(cx, (y0 + y1) / 2 + 15, "🔥 화재", 11.5, "middle", 600, RED))
+                else:
+                    s.append(_t(cx, (y0 + y1) / 2 + 5, lab, fs))
+
+    zone_rooms("W", wx, c1)
+    zone_rooms("E", c2, ex)
+    for y0, y1, lab in ((ya, yc, plan["core"][0]), (yd, yb, plan["core"][1])):
+        s.append(f"<rect x='{c1}' y='{y0}' width='{c2 - c1}' height='{y1 - y0}' fill='{GRAYBG}' stroke='{LINE}'/>")
+        s.append(_t((c1 + c2) / 2, (y0 + y1) / 2 + 5, lab, 11.5))
+    s.append(f"<rect x='{wx}' y='{yc}' width='{ex - wx}' height='{yd - yc}' fill='white' stroke='{LINE}'/>")
+    s.append(f"<line x1='{(c1 + c2) / 2}' x2='{(c1 + c2) / 2}' y1='{yc}' y2='{yd}' stroke='{QUIET}' stroke-width='2.5' stroke-dasharray='5 4'/>")
+    for st_, x0, x1 in (("A", sa, wx), ("B", ex, sb)):
+        safe = r and r["stair"] == st_
+        bad = r and r["fire_stair"] == st_
+        fill = BLUE_BG if safe else "white"
+        stroke = BLUE if safe else (RED if bad else LINE)
+        dash = " stroke-dasharray='4 3'" if bad else ""
+        s.append(f"<rect x='{x0}' y='{ya}' width='{x1 - x0}' height='{yb - ya}' rx='8' fill='{fill}' stroke='{stroke}' stroke-width='2'{dash}/>")
+        name = ("서쪽" if st_ == "A" else "동쪽") if f == 1 else "계단"
+        s.append(_t((x0 + x1) / 2, 160, name, 13, "middle", 600))
+        s.append(_t((x0 + x1) / 2, 178, st_ if f != 1 else ("비상구" if st_ == "A" else "출입구"), 13, "middle", 600))
+        if bad:
+            s.append(_t((x0 + x1) / 2, 200, "화재 쪽", 11, "middle", 400, RED))
+    if r:
+        x_from = (c2 + ex) / 2 if zone == "E" else (wx + c1) / 2
+        x_to = wx + 4 if r["stair"] == "A" else ex - 4
+        s.append(f"<path d='M{x_from} {(yc + yd) / 2}H{x_to}' stroke='{BLUE}' stroke-width='3' fill='none' marker-end='url(#ar)'/>")
+        s.append(_t((x_from + x_to) / 2, yc + 15, "대피 방향", 11.5, "middle", 600, BLUE))
+    s.append("</svg>")
+    return "".join(s)
+
+
+def section_svg(loc=None):
+    """건물 단면도: 불난 층·구역(빨강), 쓸 계단(파랑), 집결지까지의 길."""
+    rows = [5, 4, 3, 2, 1, 0]
+    y0, rh, ax0, ax1, wx, mx, ex, bx1 = 46, 36, 20, 52, 52, 200, 348, 380
+    r = route_for(loc["floor"], loc["zone"]) if loc and loc["zone"] else None
+    s = ["<svg viewBox='0 0 400 350' xmlns='http://www.w3.org/2000/svg' style='width:100%;height:auto'>",
+         "<defs><marker id='ar2' viewBox='0 0 10 10' refX='9' refY='5' markerWidth='7' markerHeight='7' orient='auto'>"
+         f"<path d='M0 0L10 5L0 10z' fill='{BLUE}'/></marker></defs>",
+         _t(10, 22, f"{HOSPITAL} 단면도 · 집결지까지", 13, "start", 600)]
+    for st_, x0, x1 in (("A", ax0, ax1), ("B", ex, bx1)):
+        safe = r and r["stair"] == st_
+        s.append(f"<rect x='{x0}' y='{y0}' width='{x1 - x0}' height='{rh * 6}' rx='6' fill='{BLUE_BG if safe else 'white'}' stroke='{BLUE if safe else LINE}' stroke-width='{2 if safe else 1.2}'/>")
+        s.append(_t((x0 + x1) / 2, y0 - 6, st_, 11, "middle", 600))
+    for i, f in enumerate(rows):
+        for zn, x0, x1 in (("W", wx, mx), ("E", mx, ex)):
+            hot = loc and loc["floor"] == f and (loc["zone"] in (None, zn))
+            s.append(f"<rect x='{x0}' y='{y0 + rh * i}' width='{x1 - x0}' height='{rh}' fill='{RED_BG if hot else 'white'}' stroke='{RED if hot else LINE}' stroke-width='{1.8 if hot else 1}'/>")
+            lab = (FLOOR_NAME[f] + " " if zn == "W" else "") + FLOOR_PLAN[f][zn + "_name"]
+            s.append(_t(x0 + 6, y0 + rh * i + rh / 2 + 4, lab + (" 🔥" if hot else ""), 10.5, "start"))
+    s.append(f"<line x1='{mx}' x2='{mx}' y1='{y0}' y2='{y0 + rh * 6}' stroke='{QUIET}' stroke-dasharray='4 3'/>")
+    for side, x0, x1, txt in (("A", 10, 192, ASSEMBLY["A"]), ("B", 208, 396, ASSEMBLY["B"])):
+        on = r and r["stair"] == side
+        s.append(f"<rect x='{x0}' y='296' width='{x1 - x0}' height='40' rx='8' fill='{BLUE_BG if on else 'white'}' stroke='{BLUE if on else LINE}' stroke-width='{2 if on else 1.2}'/>")
+        s.append(_t((x0 + x1) / 2, 321, txt, 11.5, "middle", 600 if on else 400))
+    if r:
+        fy = y0 + rh * rows.index(loc["floor"]) + rh / 2
+        y1 = y0 + rh * rows.index(1) + rh / 2
+        if r["stair"] == "A":
+            d = f"M{(ax0 + ax1) / 2} {fy}V{y1}H14V292"
+        else:
+            d = f"M{(ex + bx1) / 2} {fy}V{y1}H392V292"
+        s.append(f"<path d='{d}' stroke='{BLUE}' stroke-width='3' fill='none' marker-end='url(#ar2)'/>")
+    s.append("</svg>")
+    return "".join(s)
+
+
+def show_evac(loc, key_prefix):
+    """② 탭: 가온병원(가상) 대피 안내 카드 + 그림."""
+    st.markdown(f"### 📍 {HOSPITAL} 대피 안내")
+    if not loc:
+        st.info("불이 난 곳(예: '4층 409호', '중환자실', '3층 동쪽', '지하 전기실')을 입력하면 "
+                "대피로·계단·집결지와 그림이 나옵니다.")
+        return
+    lines = evac_lines(loc)
+    st.caption("층·구역·계단·집결지는 가상 병원 설정입니다. '불이 난 반대편으로 피한다'는 원칙은 화재 매뉴얼 근거 "
+               "[화재 18, 36쪽]. 승강기 사용과 피난 후 재진입은 금지 [화재 17, 36쪽].")
+    for ln in lines:
+        st.markdown("- " + ln)
+    if loc["zone"] is None:
+        st.warning("어느 쪽(서쪽/동쪽 또는 호실)인지 입력하면 대피로가 하나로 정해집니다.")
+    c1, c2 = st.columns([3, 2])
+    with c1:
+        st.markdown(floor_svg(loc), unsafe_allow_html=True)
+    with c2:
+        st.markdown(section_svg(loc), unsafe_allow_html=True)
+    st.caption("불이 나지 않은 층은 지휘통제팀이 방송으로 피난 여부를 정합니다. 매뉴얼에는 층별 피난 순서가 없습니다 [화재 17쪽]. "
+               "피난로가 막히면 방화구획 안에서 열·연기를 막고 구조를 기다립니다(제한적 적용) [화재 19쪽].")
 
 
 # ============================================================
@@ -254,6 +588,8 @@ def detect_offset(texts):
 def classify_pdf(texts):
     """문서 내용을 보고 어떤 문서인지 정합니다 (파일 이름이 달라도 됨)."""
     head = " ".join(texts[:12])
+    if "가온병원" in head and "가상" in head:
+        return "가상", "가온병원(가상) 화재·정전 대응 매뉴얼"
     if "재난응급의료" in head:
         return "재난응급", "재난응급의료 비상대응매뉴얼"
     if "인공신장실용 화재 대응" in head:
@@ -302,6 +638,8 @@ def load_docs():
                         unit = f"{m.group(1)}. {m.group(2)[:18]}"
                         break
                 printed = i - off if (off and i - off >= 1) else None
+                if short == "가상":
+                    printed = i   # 가상 매뉴얼은 PDF 쪽 번호 그대로 (꼬리말 'N / 9')
                 # 재난응급 매뉴얼의 앞쪽 신구대비표(인쇄 쪽 없음)는 검색에서 뺌
                 if short == "재난응급" and printed is None:
                     n_skip += 1
@@ -309,10 +647,15 @@ def load_docs():
                 if len(text) < 30:
                     n_empty += 1
                     continue
-                chunks.append({"doc": short, "title": title, "file": name, "pdf_page": i,
-                               "printed": printed, "code": None, "unit": unit, "text": text})
-                unit_rows.append({"문서": short, "단원": unit})
-                n_chunks += 1
+                # '제○조(' 로 시작하는 줄마다 자름 (PDF에서는 '제 5 조'처럼 띄어 읽힐 수 있음). 없으면 쪽 전체가 한 조각
+                pieces = [p.strip() for p in re.split(r"(?m)^(?=\s*제\s*\d+\s*조\s*\()", text) if p.strip()]
+                for piece in pieces:
+                    if len(piece) < 30:
+                        continue
+                    chunks.append({"doc": short, "title": title, "file": name, "pdf_page": i,
+                                   "printed": printed, "code": None, "unit": unit, "text": piece})
+                    unit_rows.append({"문서": short, "단원": unit})
+                    n_chunks += 1
             doc_rows.append({"문서": short, "제목": title, "파일": name, "PDF 쪽": len(texts),
                              "조각": n_chunks, "글자 없는 쪽": n_empty, "제외한 쪽": n_skip,
                              "인쇄 쪽 = PDF 쪽 −": off})
@@ -339,6 +682,8 @@ def load_docs():
                     n += 1
                 doc_rows.append({"문서": "점검표", "제목": "집중안전점검 점검표(요양시설)", "파일": name,
                                  "PDF 쪽": None, "조각": n, "글자 없는 쪽": 0, "제외한 쪽": 0, "인쇄 쪽 = PDF 쪽 −": None})
+            elif text.lstrip().startswith("[가상]"):
+                warnings.append(f"{name}: 가상 매뉴얼은 PDF 판(가온병원_가상_화재정전_대응매뉴얼.pdf)을 씁니다. 이 txt는 docs에서 빼 주세요.")
             else:
                 # 판독 메모: [인쇄 72쪽] / [인쇄 73쪽] 단위로 조각
                 parts = re.split(r"^\[인쇄 (\d+)쪽\]", text, flags=re.M)
@@ -365,6 +710,8 @@ def label(c):
         return f"점검표 {c['code']}"
     if c["doc"] == "판독":
         return f"화재 {c['printed']}쪽 도표"
+    if c["doc"] == "가상":
+        return f"가상 매뉴얼 {c['printed']}쪽"
     if c["printed"] is not None:
         return f"{c['doc']} {c['printed']}쪽"
     return f"{c['doc']} PDF {c['pdf_page']}쪽"
@@ -460,10 +807,11 @@ def helper_words(situation):
 
 
 def search(chunks, situation, new_text, flags):
-    """상황과 겹치는 글자가 많은 조각을 고릅니다. 부서가 적힌 쪽은 항상 넣습니다."""
+    """상황과 겹치는 글자가 많은 조각을 docs의 모든 매뉴얼(가온병원 가상 매뉴얼 포함)에서 고릅니다. 부서가 적힌 쪽은 항상 넣습니다."""
     pool = chunks
-    q_all = bigrams(situation + " " + " ".join(helper_words(situation)))
-    q_new = bigrams(new_text)
+    # 숫자가 들어간 글자 조각(409호, 4층 등)은 엉뚱한 쪽과 겹치므로 검색에서 뺌
+    q_all = {b for b in bigrams(situation + " " + " ".join(helper_words(situation))) if not re.search(r"\d", b)}
+    q_new = {b for b in bigrams(new_text) if not re.search(r"\d", b)}
     scored = []
     for c in pool:
         s = bigrams(c["text"])
@@ -502,13 +850,16 @@ def get_key(name):
     return os.getenv(name, "").strip()
 
 
-def build_prompt(situation, new_text, picked, prev_answer, depts):
+def build_prompt(situation, new_text, picked, prev_answer, depts, evac=None):
     parts = [SYSTEM_RULES, "\n[지금까지의 상황]\n" + situation, "\n[이번에 새로 말한 문장]\n" + new_text]
+    if evac:
+        parts.append("\n[가온병원(가상) 대피 안내 — 코드가 정한 것]\n" + "\n".join(evac))
     lines = []
     for g, dd in depts.items():
         for d, rows in dd.items():
             for r in rows:
-                lines.append(f"- {d}: {r['할 일']} [{r['근거']}]")
+                g_ = gaon_of(d)
+                lines.append(f"- {d}: {r['할 일']} [{r['근거']}]" + (f" / 가온병원 담당: {g_}" if g_ else ""))
     parts.append("\n[화면에 나온 부서별 점검표]\n" + ("\n".join(lines) or "(없음)"))
     if prev_answer:
         parts.append("\n[직전 답]\n" + prev_answer)
@@ -553,6 +904,13 @@ def cited(answer):
                 out.update((doc, p) for p in pages)
             elif part.isdigit():
                 out.add((doc, int(part)))
+    for m in re.finditer(r"가상\s*매뉴얼\s*([0-9][0-9\s,·~\-–]*)\s*쪽", answer):
+        for part in re.split(r"[,·]", m.group(1)):
+            rng = re.match(r"\s*(\d+)\s*[~\-–]\s*(\d+)", part)
+            if rng:
+                out.update(("가상", q) for q in range(int(rng.group(1)), int(rng.group(2)) + 1))
+            elif part.strip().isdigit():
+                out.add(("가상", int(part)))
     for m in re.finditer(r"점검표\s*(요양시설|시설|소방|전기|가스)\s?(\d{2})", answer):
         out.add(("점검표", f"{m.group(1)} {m.group(2)}"))
     return sorted(out, key=str)
@@ -569,7 +927,8 @@ def check_cites(answer, picked, depts=None):
                 got.update(cited(r["근거"]))
     rows = []
     for doc, p in cited(answer):
-        name = f"점검표 {p}" if doc == "점검표" else (f"화재 {p}쪽 도표" if doc == "판독" else f"{doc} {p}쪽")
+        name = (f"점검표 {p}" if doc == "점검표" else f"화재 {p}쪽 도표" if doc == "판독"
+                else f"가상 매뉴얼 {p}쪽" if doc == "가상" else f"{doc} {p}쪽")
         rows.append({"인용한 근거": name, "결과": "✅ 찾아온 조각에 있음" if (doc, p) in got else "⚠️ 없음"})
     ok = sum(r["결과"].startswith("✅") for r in rows)
     return rows, ok, len(rows) - ok
@@ -578,7 +937,7 @@ def check_cites(answer, picked, depts=None):
 # ============================================================
 # 7. 기록.csv
 # ============================================================
-LOG_COLUMNS = ["시각", "대화 번호", "이번 입력", "현재 상황", "판단한 조건", "표시된 부서",
+LOG_COLUMNS = ["시각", "대화 번호", "이번 입력", "현재 상황", "판단한 조건", "불난 곳·대피로", "표시된 부서",
                "답", "찾아온 근거", "인용 근거", "대조 결과"]
 
 
@@ -651,7 +1010,7 @@ COND_LABEL = {
 }
 # 조건별 예시 상황 — ② 시나리오 훈련에 그대로 입력해 볼 수 있는 문장
 COND_EXAMPLE = {
-    "화재": "3층 병동 병실에서 연기가 나", "정전": "병원 전체가 정전됐어", "부분정전": "3층 병동만 정전됐어",
+    "화재": "4층 409호에서 연기가 나", "정전": "병원 전체가 정전됐어", "부분정전": "3층 병동만 정전됐어",
     "전체정전": "병원 전체가 정전됐어", "산소": "산소공급장치 쓰는 환자가 2명 있어",
     "거동": "침상에서 못 움직이는 환자가 있어", "야간": "야간이라 근무자가 3명뿐이야",
     "경보고장": "비상벨이 울리지 않아", "투석": "인공신장실에서 투석 중이야", "복구": "불이 진화됐어",
@@ -665,7 +1024,7 @@ def all_dept_rows(chunks):
     rows = []
     for group, dept, cond, task, how, src in DEPT_TASKS:
         rows.append({"묶음": group, "부서": dept, "언제": COND_LABEL.get(cond, cond), "조건": cond,
-                     "할 일": task, "어떻게": how, "근거": src})
+                     "할 일": task, "어떻게": how, "근거": src, "가온병원 담당 (가상)": gaon_of(dept)})
     seen = set()
     for cond, codes in CHECK_CODES.items():
         for code in codes:
@@ -678,7 +1037,8 @@ def all_dept_rows(chunks):
             dept = {"소방": "소방 분야", "전기": "전기 분야", "가스": "가스 분야",
                     "시설": "시설 분야", "요양시설": "요양시설 분야"}[code.split()[0]]
             rows.append({"묶음": G_CHECK, "부서": dept, "언제": COND_LABEL.get(cond, cond), "조건": cond,
-                         "할 일": item, "어떻게": f"양호 기준: {good}" if good else "", "근거": f"점검표 {code}"})
+                         "할 일": item, "어떻게": f"양호 기준: {good}" if good else "", "근거": f"점검표 {code}",
+                         "가온병원 담당 (가상)": gaon_of(dept)})
     return rows
 
 
@@ -744,11 +1104,12 @@ def action_table(depts, prev_keys):
                     stage = STAGE_OF.get(d, "기타")
                 key = (d, r["할 일"])
                 rows.append({"새로": "🆕" if prev_keys is not None and key not in prev_keys else "",
-                             "순서 묶음": stage, "누가": d, "무엇을": r["할 일"], "어떻게": r["어떻게"],
-                             "근거": r["근거"], "_key": key})
+                             "순서 묶음": stage, "누가": d, "가온병원 담당 (가상)": gaon_of(d),
+                             "무엇을": r["할 일"], "어떻게": r["어떻게"], "근거": r["근거"], "_key": key})
     df = pd.DataFrame(rows)
     if len(df):
         df = df.sort_values(["순서 묶음", "새로"], ascending=[True, False], kind="stable")
+    df.attrs["first"] = prev_keys is None   # 시나리오의 첫 입력인지
     return df
 
 
@@ -759,13 +1120,23 @@ def show_actions(df, key_prefix):
                    "예: '병실에서 연기가 나', '병원 전체가 정전됐어', '부상자가 10명 넘게 실려 와'")
         return
     new_n = int((df["새로"] == "🆕").sum())
+    if new_n == 0 and not df.attrs.get("first", True):
+        st.markdown(f"### 매뉴얼 기준 할 일 — 🆕 이번 입력으로 새로 생긴 일은 없습니다")
+        with st.expander(f"지금까지 할 일 전체 보기 ({len(df)}개)"):
+            st.dataframe(df[["순서 묶음", "누가", "가온병원 담당 (가상)", "무엇을", "어떻게", "근거"]],
+                         hide_index=True, use_container_width=True)
+        return
     st.markdown(f"### 매뉴얼 기준 지금 할 일 — {len(df)}개" + (f" · 🆕 이번에 새로 {new_n}개" if new_n else ""))
-    st.caption("모든 줄은 매뉴얼에서 옮긴 것이고 AI가 만든 줄은 없습니다. '순서 묶음'은 읽기 쉽게 나눈 것이며 매뉴얼이 정한 "
-               "우선순위가 아닙니다. 매뉴얼에 순서가 적힌 것은 '어떻게' 칸에 → 로 적었습니다.")
-    only_new = st.checkbox("🆕 이번에 새로 생긴 일만 보기", key=f"onlynew_{key_prefix}") if new_n else False
+    st.caption("모든 줄은 매뉴얼에서 옮긴 것이고 AI가 만든 줄은 없습니다. '누가·무엇을·근거'는 진짜 매뉴얼 [화재 N쪽], "
+               "'가온병원 담당'은 가상 매뉴얼 [가상 매뉴얼 N쪽]입니다. '순서 묶음'은 읽기 쉽게 나눈 것이며 매뉴얼이 정한 우선순위가 아닙니다.")
+    # 두 번째 입력부터는 '이번에 새로 생긴 일'만 기본으로 보여 줌 (체크를 끄면 전체)
+    only_new = st.checkbox("🆕 이번에 새로 생긴 일만 보기 (끄면 지금까지 할 일 전체)", value=True,
+                           key=f"onlynew_{key_prefix}") if new_n else False
+    if only_new:
+        st.caption(f"지금까지 할 일 {len(df)}개 중 이번 입력으로 새로 생긴 {new_n}개만 보여 줍니다.")
     view = df[df["새로"] == "🆕"] if only_new else df
     for stage, part in view.groupby("순서 묶음", sort=True):
-        body = part[["새로", "누가", "무엇을", "어떻게", "근거"]]
+        body = part[["새로", "누가", "가온병원 담당 (가상)", "무엇을", "어떻게", "근거"]]
         if stage.startswith("7."):
             with st.expander(f"{stage} — {len(part)}개 (훈련이 끝난 뒤 시설 점검)"):
                 st.dataframe(body, hide_index=True, use_container_width=True)
@@ -795,25 +1166,30 @@ def show_depts(depts, flags, key_prefix):
                              use_container_width=True)
 
 
-def handout_csv(depts, situation):
-    """훈련 배부 자료: 지금 상황의 부서별 할 일을 CSV로 (부서마다 나눠 주기용)."""
-    rows = []
+def handout_csv(depts, situation, evac=None):
+    """훈련 배부 자료: 지금 상황의 대피로와 부서별 할 일을 CSV로 (부서마다 나눠 주기용)."""
+    rows = [{"상황": situation, "묶음": "📍 대피 안내 (가상)", "부서": "전원", "할 일": ln, "어떻게": "",
+             "근거": "화재 18, 36쪽 원칙", "훈련 때 했나(○/×)": ""} for ln in (evac or [])]
     for g, dd in depts.items():
         for d, rs in dd.items():
             for r in rs:
-                rows.append({"상황": situation, "묶음": g, "부서": d, "할 일": r["할 일"],
-                             "어떻게": r["어떻게"], "근거": r["근거"], "훈련 때 했나(○/×)": ""})
+                rows.append({"상황": situation, "묶음": g, "부서": d, "가온병원 담당 (가상)": gaon_of(d),
+                             "할 일": r["할 일"], "어떻게": r["어떻게"], "근거": r["근거"], "훈련 때 했나(○/×)": ""})
     return pd.DataFrame(rows).to_csv(index=False).encode("utf-8-sig")
 
 
-st.set_page_config(page_title="겹친 위기 훈련 도우미", layout="wide")
-st.title("겹친 위기 훈련 도우미 — 병원 화재 · 정전 · 다수사상자")
+st.set_page_config(page_title="병원 화재정전 복합 상황 대응 체크리스트 어시스턴트", layout="wide")
+st.title("병원 화재정전 복합 상황 대응 체크리스트 어시스턴트")
+st.markdown(f"**상황별 · 시나리오별 교육용** · 예시 병원: {HOSPITAL} (지하 1층~5층, 서쪽·동쪽 구역, 계단 A·B)")
 st.caption("쓰는 사람: 병원 안전관리 담당자(훈련 기획자) · 훈련 전에 시나리오와 부서별 배부 자료를 만들고, "
            "훈련 뒤에 기록을 돌아봅니다. 교육·훈련용이며 실제 상황에서는 119와 병원 공식 대응체계가 우선입니다.")
 
 chunks, doc_rows, unit_rows, warnings = load_docs()
+VP.update(virtual_pages(chunks))
 for w in warnings:
     st.warning(w)
+if not VP:
+    st.info("docs 폴더에 가온병원(가상) 매뉴얼 PDF가 없어, 가온병원 담당·대피로에 가상 매뉴얼 쪽수가 붙지 않습니다.")
 
 with st.sidebar:
     st.header("이 앱이 하는 일")
@@ -822,7 +1198,7 @@ with st.sidebar:
         "**입력:** 가상 상황 한 줄씩\n\n"
         "**단계:**\n"
         "1. 조건 판단 — 코드\n"
-        "2. 부서별 할 일 고르기 — 코드\n"
+        "2. 불난 곳 → 대피로·집결지·그림, 부서별 할 일 — 코드\n"
         "3. 관련 쪽 찾기(RAG) — 코드\n"
         "4. 매뉴얼에서 더 찾은 것 · 없는 것 설명 — **AI**\n"
         "5. 근거 쪽 대조 — 코드\n\n"
@@ -872,8 +1248,8 @@ with tab1:
     view["원문 일치"] = view["원문 일치"].fillna(False).astype(bool)
     view["메모"] = view["메모"].fillna("")
 
-    edited = st.data_editor(view[["원문 일치", "언제", "할 일", "어떻게", "근거", "메모"]], hide_index=True,
-                            use_container_width=True, disabled=["언제", "할 일", "어떻게", "근거"],
+    edited = st.data_editor(view[["원문 일치", "언제", "할 일", "어떻게", "근거", "가온병원 담당 (가상)", "메모"]], hide_index=True,
+                            use_container_width=True, disabled=["언제", "할 일", "어떻게", "근거", "가온병원 담당 (가상)"],
                             key=f"chk_{group}_{dept}")
     if st.button("이 부서 대조 결과 저장"):
         err = save_checks(edited, dept)
@@ -892,6 +1268,18 @@ with tab1:
         st.bar_chart(cnt, x="부서", y="할 일 수", color="묶음")
         st.download_button("전체 점검표 CSV", df_all.drop(columns=["조건"]).to_csv(index=False).encode("utf-8-sig"),
                            file_name="부서별_전체_점검표.csv", mime="text/csv")
+
+    with st.expander(f"{HOSPITAL} 층별 대피로 한눈에 보기"):
+        st.caption("층·구역·계단·집결지는 가상 설정이며, 불이 난 반대편으로 피하는 원칙은 화재 매뉴얼 근거입니다 [화재 18, 36쪽].")
+        st.markdown(section_svg(None), unsafe_allow_html=True)
+        route_rows = []
+        for f in (5, 4, 3, 2, 1, 0):
+            for z in ("W", "E"):
+                r = route_for(f, z)
+                route_rows.append({"불이 난 곳": f"{FLOOR_NAME[f]} {'서쪽' if z == 'W' else '동쪽'} ({FLOOR_PLAN[f][z + '_name']})",
+                                   "그 층 사람": r["move"], "내려가는 길": r["down"], "집결지": r["assembly"],
+                                   "주의": " / ".join(r["notes"])})
+        st.dataframe(pd.DataFrame(route_rows), hide_index=True, use_container_width=True)
 
     with st.expander("근거 문서 읽기 상태 (RAG 확인용)"):
         if not doc_rows:
@@ -912,7 +1300,7 @@ with tab2:
         st.session_state.conv_no = last_conv_no() + 1
 
     c1, c2 = st.columns([4, 1])
-    c1.info("훈련 시나리오를 한 줄씩 이어서 입력하세요. 예: 3층 병동 병실에서 연기가 나 → 병원 전체가 정전됐어 → "
+    c1.info("훈련 시나리오를 한 줄씩 이어서 입력하세요. 불난 곳(층·호실·부서)을 넣으면 대피로와 그림이 나옵니다. 예: 4층 409호에서 연기가 나 → 병원 전체가 정전됐어 → "
             "산소공급장치 쓰는 환자가 2명 있어 → 부상자가 10명 넘게 응급실로 실려 와"
             f"  ·  시나리오 번호 {st.session_state.conv_no}  ·  입력과 답은 기록.csv에 남습니다")
     if c2.button("새 시나리오"):
@@ -928,6 +1316,7 @@ with tab2:
             if m.get("steps"):
                 st.caption(m["steps"])
             if m.get("depts") is not None:
+                show_evac(m.get("loc"), f"old{i}")
                 show_actions(m["actions"], f"old{i}")
                 with st.expander("부서별로 나눠 보기"):
                     show_depts(m["depts"], m["flags"], f"old{i}")
@@ -952,30 +1341,50 @@ with tab2:
         with st.chat_message("assistant"):
             # 단계 1·2 (코드): 조건 판단 → 부서별 할 일
             depts, flags = dept_checklist(situation, chunks)
+            # 단계 2-1 (코드): 가온병원(가상) 불난 곳 → 대피로·집결지
+            loc = parse_location(situation)
+            evac = evac_lines(loc)
             # 단계 3 (코드): 관련 쪽 찾기
             picked = search(chunks, situation, new_text, flags)
+            # 가온병원(가상) 매뉴얼에서 이 상황에 맞는 쪽을 꼭 넣음
+            #   불난 곳 → 대피 경로·특수 구역 / 화재 → 자위소방대 편성 / 정전 → 정전 대응 / 부상자 많음 → 부상자
+            want_keys = []
+            if loc:
+                want_keys += ["대피", "특수"]
+            if "화재" in flags:
+                want_keys.append("편성")
+            if "정전" in flags:
+                want_keys.append("정전")
+            if "다수사상자" in flags:
+                want_keys.append("부상자")
+            want = {pg for k in want_keys for pg in VP.get(k, [])}
+            for c in chunks:
+                if c["doc"] == "가상" and c["printed"] in want and all(c is not p for _, p in picked):
+                    picked.append((0, c))
             found = ", ".join(label(c) for _, c in picked)
             # 단계 4 (AI): 해설
-            prompt = build_prompt(situation, new_text, picked, st.session_state.prev_answer, depts)
+            prompt = build_prompt(situation, new_text, picked, st.session_state.prev_answer, depts, evac)
             with st.spinner("관련 쪽을 찾아 해설을 만드는 중..."):
                 answer, err = ask_gemini(prompt)
 
             cond_txt = ", ".join(COND_LABEL.get(f, f) for f in sorted(flags)) or "없음"
-            steps = (f"① 조건 판단(코드): {cond_txt}  →  ② 부서별 할 일(코드)  →  ③ 관련 쪽 {len(picked)}개(코드)  →  "
+            steps = (f"① 조건 판단(코드): {cond_txt}  →  ② 대피로·부서별 할 일(코드)  →  ③ 관련 쪽 {len(picked)}개(코드)  →  "
                      f"④ 보충 설명(AI) {'실패' if err else '완료'}  →  ⑤ 근거 대조(코드)")
             st.caption(steps)
 
+            show_evac(loc, f"new{len(st.session_state.messages)}")
             actions = action_table(depts, st.session_state.get("prev_keys"))
             show_actions(actions, f"new{len(st.session_state.messages)}")
             with st.expander("부서별로 나눠 보기"):
                 show_depts(depts, flags, f"new{len(st.session_state.messages)}")
-            handout = handout_csv(depts, situation)
+            handout = handout_csv(depts, situation, evac)
             st.download_button("이 단계 부서별 배부 자료 (CSV)", handout,
                                file_name=f"배부자료_시나리오{st.session_state.conv_no}.csv", mime="text/csv",
                                key=f"dl_new_{len(st.session_state.messages)}")
 
             st.markdown("#### AI 보충 — 새로 생긴 일 · 매뉴얼에서 더 찾은 것 · 매뉴얼에 없는 것")
-            st.caption("AI는 찾아온 매뉴얼 쪽만 보고 씁니다. 근거 쪽은 아래 ⑤에서 코드가 다시 대조합니다.")
+            st.caption("AI는 docs의 매뉴얼(가온병원 가상 매뉴얼 포함)에서 찾아온 조각만 보고 쓰고, 근거가 없으면 '문서에 근거 없음'이라고 답합니다. "
+                       "진짜 매뉴얼은 [화재 N쪽], 가상 매뉴얼은 [가상 가온병원 N장]으로 표기합니다. 근거는 아래 ⑤에서 코드가 다시 대조합니다.")
             with st.expander("찾아온 쪽 보기 (RAG)"):
                 st.dataframe(pd.DataFrame([{"근거": label(c), "문서": c["title"], "점수": s,
                                             "앞부분": c["text"][:200].replace("\n", " ")} for s, c in picked]),
@@ -1004,6 +1413,7 @@ with tab2:
                 "이번 입력": new_text,
                 "현재 상황": situation,
                 "판단한 조건": ", ".join(sorted(flags)),
+                "불난 곳·대피로": " / ".join(evac),
                 "표시된 부서": ", ".join(f"{d}({len(r)})" for dd in depts.values() for d, r in dd.items()),
                 "답": answer_text,
                 "찾아온 근거": found,
@@ -1013,13 +1423,14 @@ with tab2:
             st.caption(log_err or "기록.csv에 한 줄 남겼습니다")
 
             # 구글 시트에도 한 줄 (question = [시나리오 번호] 이번 입력 / source = 찾아온 근거 / 대조 결과)
-            sheet_msg = send_sheet(f"[{st.session_state.conv_no}] {new_text}", answer_text, f"{found} / {result}")
+            sheet_msg = send_sheet(f"[{st.session_state.conv_no}] {new_text}", answer_text,
+                                   f"{' / '.join(evac[:4])} | {found} / {result}" if evac else f"{found} / {result}")
             st.caption(sheet_msg)
 
         st.session_state.prev_keys = set(actions["_key"]) if len(actions) else set()
         st.session_state.messages.append({"role": "assistant", "content": answer_text, "check": check_line,
                                           "depts": depts, "flags": flags, "steps": steps, "handout": handout,
-                                          "actions": actions})
+                                          "actions": actions, "loc": loc})
 
 # ------------------------------------------------------------
 # 탭 3: 훈련 기록 — 시나리오별로 돌아보기
@@ -1043,7 +1454,7 @@ with tab3:
             no = st.selectbox("시나리오 번호", sorted(log["대화 번호"].unique(), reverse=True))
             one = log[log["대화 번호"] == no]
             st.markdown("**흐름:** " + " → ".join(one["이번 입력"].astype(str)))
-            st.dataframe(one[["시각", "이번 입력", "판단한 조건", "표시된 부서", "대조 결과"]],
+            st.dataframe(one[[c for c in ["시각", "이번 입력", "판단한 조건", "불난 곳·대피로", "표시된 부서", "대조 결과"] if c in one.columns]],
                          use_container_width=True, hide_index=True)
             with st.expander("AI 해설 전문 보기"):
                 for _, r in one.iterrows():
